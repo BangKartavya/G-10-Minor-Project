@@ -1,0 +1,29 @@
+{
+  "name": "Bridge rectifier",
+  "description": "12 V 50 Hz AC into a 4-diode full-wave bridge, smoothed by C1 and loaded by R1. C1 is drawn non-polarised; on a real board use a 470 µF electrolytic with + on the DC+ rail.",
+  "schematic": {
+    "components": [
+      { "id": "V1", "kind": "ac-source", "ref": "V1", "value": "12V 50Hz", "x": 60, "y": 200, "rot": 1 },
+      { "id": "D1", "kind": "diode", "ref": "D1", "value": "1N4007", "x": 180, "y": 120, "rot": 3 },
+      { "id": "D2", "kind": "diode", "ref": "D2", "value": "1N4007", "x": 280, "y": 120, "rot": 3 },
+      { "id": "D3", "kind": "diode", "ref": "D3", "value": "1N4007", "x": 180, "y": 280, "rot": 3 },
+      { "id": "D4", "kind": "diode", "ref": "D4", "value": "1N4007", "x": 280, "y": 280, "rot": 3 },
+      { "id": "R1", "kind": "resistor", "ref": "R1", "value": "1k", "x": 400, "y": 200, "rot": 1 },
+      { "id": "C1", "kind": "capacitor", "ref": "C1", "value": "470u", "x": 520, "y": 200, "rot": 1 },
+      { "id": "GND1", "kind": "ground", "ref": "#GND1", "value": "GND", "x": 340, "y": 360, "rot": 0 }
+    ],
+    "wires": [
+      { "id": "ac1", "a": { "kind": "pin", "compId": "D1", "pinId": "A" }, "b": { "kind": "pin", "compId": "D3", "pinId": "K" }, "vertices": [] },
+      { "id": "ac2", "a": { "kind": "pin", "compId": "D2", "pinId": "A" }, "b": { "kind": "pin", "compId": "D4", "pinId": "K" }, "vertices": [] },
+      { "id": "in1", "a": { "kind": "pin", "compId": "V1", "pinId": "1" }, "b": { "kind": "wire", "wireId": "ac1", "ratio": 0.3333 }, "vertices": [] },
+      { "id": "in2", "a": { "kind": "pin", "compId": "V1", "pinId": "2" }, "b": { "kind": "wire", "wireId": "ac2", "ratio": 0.6667 }, "vertices": [] },
+      { "id": "pos1", "a": { "kind": "pin", "compId": "D1", "pinId": "K" }, "b": { "kind": "pin", "compId": "D2", "pinId": "K" }, "vertices": [] },
+      { "id": "pos2", "a": { "kind": "pin", "compId": "D2", "pinId": "K" }, "b": { "kind": "pin", "compId": "C1", "pinId": "1" }, "vertices": [{ "x": 520, "y": 100 }] },
+      { "id": "pos3", "a": { "kind": "pin", "compId": "R1", "pinId": "1" }, "b": { "kind": "wire", "wireId": "pos2", "ratio": 0.375 }, "vertices": [] },
+      { "id": "neg1", "a": { "kind": "pin", "compId": "D3", "pinId": "A" }, "b": { "kind": "pin", "compId": "D4", "pinId": "A" }, "vertices": [] },
+      { "id": "neg2", "a": { "kind": "pin", "compId": "D4", "pinId": "A" }, "b": { "kind": "pin", "compId": "C1", "pinId": "2" }, "vertices": [{ "x": 520, "y": 300 }] },
+      { "id": "neg3", "a": { "kind": "pin", "compId": "R1", "pinId": "2" }, "b": { "kind": "wire", "wireId": "neg2", "ratio": 0.375 }, "vertices": [] },
+      { "id": "gnd", "a": { "kind": "pin", "compId": "GND1", "pinId": "GND" }, "b": { "kind": "wire", "wireId": "neg2", "ratio": 0.1875 }, "vertices": [] }
+    ]
+  }
+}

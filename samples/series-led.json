@@ -1,0 +1,18 @@
+{
+  "name": "Series LED",
+  "description": "9 V battery, 330 Ω resistor and a red LED in series. I ≈ (9 − 2) V / 330 Ω ≈ 21 mA.",
+  "schematic": {
+    "components": [
+      { "id": "BT1", "kind": "battery", "ref": "BT1", "value": "9V", "x": 100, "y": 200, "rot": 1 },
+      { "id": "R1", "kind": "resistor", "ref": "R1", "value": "330", "x": 200, "y": 120, "rot": 0 },
+      { "id": "D1", "kind": "led", "ref": "D1", "value": "Red", "x": 300, "y": 200, "rot": 1 },
+      { "id": "GND1", "kind": "ground", "ref": "#GND1", "value": "GND", "x": 200, "y": 300, "rot": 0 }
+    ],
+    "wires": [
+      { "id": "w1", "a": { "kind": "pin", "compId": "BT1", "pinId": "+" }, "b": { "kind": "pin", "compId": "R1", "pinId": "1" }, "vertices": [{ "x": 100, "y": 120 }] },
+      { "id": "w2", "a": { "kind": "pin", "compId": "R1", "pinId": "2" }, "b": { "kind": "pin", "compId": "D1", "pinId": "A" }, "vertices": [{ "x": 300, "y": 120 }] },
+      { "id": "w3", "a": { "kind": "pin", "compId": "D1", "pinId": "K" }, "b": { "kind": "pin", "compId": "BT1", "pinId": "-" }, "vertices": [{ "x": 300, "y": 260 }, { "x": 100, "y": 260 }] },
+      { "id": "w4", "a": { "kind": "pin", "compId": "GND1", "pinId": "GND" }, "b": { "kind": "wire", "wireId": "w3", "ratio": 0.5 }, "vertices": [] }
+    ]
+  }
+}

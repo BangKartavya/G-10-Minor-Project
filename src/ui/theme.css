@@ -1,0 +1,132 @@
+/* KiCad-like chrome: neutral grey panels around a light schematic sheet. */
+:root {
+  --chrome: #e4e4e4;
+  --panel: #f0f0f0;
+  --border: #b9b9b9;
+  --text: #1d1d1d;
+  --muted: #6b6b6b;
+  --accent: #1e6fff;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { background: var(--chrome); }
+
+.app { display: flex; flex-direction: column; height: 100%; }
+.appbar { display: flex; align-items: center; gap: 16px; padding: 4px 10px; background: #2b2b2b; color: #eee; }
+.appbar nav { margin-left: auto; display: flex; gap: 2px; }
+.appbar .tab { font: inherit; padding: 4px 12px; border: 0; border-radius: 4px 4px 0 0; background: transparent; color: #ccc; cursor: pointer; }
+.appbar .tab:hover { color: #fff; }
+
+.projectbar { display: flex; align-items: center; gap: 6px; }
+.projectbar button { font: inherit; font-size: 12px; padding: 2px 9px; border: 1px solid #555; border-radius: 3px; background: #3a3a3a; color: #eee; cursor: pointer; position: relative; }
+.projectbar button:hover { background: #484848; }
+.projectbar .project-name { font-weight: 600; min-width: 120px; text-align: left; }
+.projectbar input.project-name { font: inherit; font-size: 12px; padding: 2px 6px; border-radius: 3px; border: 1px solid var(--accent); }
+.unsaved-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #f0a020; margin-left: 6px; vertical-align: middle; }
+.unsaved-note { font-size: 11px; color: #f0c060; }
+
+.notice { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: #fff4d6; border-bottom: 1px solid #e0c070; font-size: 12px; }
+.notice span { flex: 1; }
+.notice button { border: 0; background: transparent; cursor: pointer; }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; z-index: 10; }
+.modal { background: var(--panel); width: min(640px, 92vw); max-height: 80vh; overflow-y: auto; border-radius: 6px; padding: 12px 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
+.modal header { display: flex; align-items: center; gap: 8px; }
+.modal h2 { margin: 0; font-size: 16px; flex: 1; }
+.modal button { font: inherit; padding: 3px 9px; border: 1px solid var(--border); border-radius: 3px; background: #fafafa; cursor: pointer; }
+.project-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.project-list li { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--border); border-radius: 4px; padding: 6px; }
+.project-list li.current { border-color: var(--accent); }
+.project-list .thumb { background: #F5F4EF; border-radius: 3px; flex: none; }
+.project-list .info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.project-list .actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.appbar .tab.active { background: var(--chrome); color: var(--text); }
+
+/* PCB editor */
+/* min-width 0 + absolutely placed stage: the canvas takes the leftover space instead of sizing itself from its content. */
+.pcb-canvas { flex: 1; min-width: 0; position: relative; overflow: hidden; background: #001023; }
+.pcb-canvas > div { position: absolute; inset: 0; }
+.panel { flex: none; }
+.layer-row { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 3px 0; }
+.swatch { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(0, 0, 0, 0.3); }
+.num-field { display: grid; grid-template-columns: 1fr 70px 24px; align-items: center; gap: 4px; font-size: 12px; margin: 3px 0; }
+.num-field input { font: inherit; padding: 2px 4px; border: 1px solid var(--border); border-radius: 3px; text-align: right; }
+.num-field .unit { color: var(--muted); font-size: 11px; }
+.panel h3.spaced { margin-top: 14px; }
+.error { color: #c62828; }
+.warn { color: #9a5b00; }
+.form label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 12px; }
+.toolbar .hint { font-size: 11px; margin-left: 8px; }
+
+.editor { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.toolbar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--border); background: var(--chrome); }
+.toolbar button, .panel button { font: inherit; padding: 3px 9px; border: 1px solid var(--border); border-radius: 3px; background: #fafafa; cursor: pointer; }
+.toolbar button:hover:not(:disabled) { background: #fff; border-color: #888; }
+.toolbar button.active { background: #d6e4ff; border-color: var(--accent); }
+.toolbar button:disabled { opacity: 0.45; cursor: default; }
+.toolbar .sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.toolbar .snap { display: flex; gap: 6px; align-items: center; margin-left: 4px; }
+
+.workspace { flex: 1; display: flex; min-height: 0; }
+.canvas { flex: 1; position: relative; overflow: hidden; }
+.canvas > div { position: absolute; inset: 0; }
+
+.panel { width: 230px; background: var(--panel); border-right: 1px solid var(--border); padding: 8px; overflow-y: auto; }
+.panel.right { width: 260px; border-right: 0; border-left: 1px solid var(--border); }
+.muted { color: var(--muted); }
+.small { font-size: 11px; }
+.ok { color: #1a7f37; }
+
+.tabs { display: flex; gap: 2px; margin: -8px -8px 8px; border-bottom: 1px solid var(--border); background: var(--chrome); }
+.panel .tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; padding: 6px 4px; font-size: 12px; }
+.panel .tabs button.active { background: var(--panel); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+
+.issues, .nets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.panel .issue, .panel .net { width: 100%; text-align: left; background: #fff; }
+.issue .badge { margin-right: 6px; }
+.issue.error .badge { color: #c62828; }
+.issue.warning .badge { color: #b26a00; }
+.net .pins { font-family: monospace; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.samples { display: flex; flex-direction: column; gap: 10px; }
+.sample-card { background: #fff; border: 1px solid var(--border); border-radius: 4px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.sample-card p { margin: 0; font-size: 11px; }
+.sample-card .thumb { background: #F5F4EF; border-radius: 3px; width: 100%; }
+
+.palette-item { display: flex; width: 100%; align-items: center; gap: 8px; margin-bottom: 3px; text-align: left; background: #fff; }
+.palette-item:hover { border-color: var(--accent); }
+.palette-item .name { flex: 1; }
+.palette-item kbd { font-size: 10px; color: var(--muted); }
+
+.form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.form label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+.form label span { color: var(--text); font-size: 13px; }
+.form input { font: inherit; padding: 3px 5px; border: 1px solid var(--border); border-radius: 3px; }
+.danger { color: #a00; }
+
+.statusbar { display: flex; gap: 18px; padding: 3px 10px; border-top: 1px solid var(--border); background: var(--chrome); font-size: 12px; }
+.statusbar .coords { font-family: monospace; min-width: 140px; }
+.statusbar .hint { color: var(--muted); }
+
+/* Pins light up on hover so it is obvious where a wire can start or end. */
+.joint-port:hover circle { fill: rgba(30, 111, 255, 0.35); }
+
+/* Router panel */
+.form.compact { gap: 5px; margin-bottom: 6px; }
+.form.compact select, .penalties input { font: inherit; font-size: 12px; padding: 2px 4px; border: 1px solid var(--border); border-radius: 3px; }
+.penalties { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.penalties input { width: 100%; }
+.run-buttons { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.panel button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.speed { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); }
+.stats { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.stats td { padding: 2px 0; border-bottom: 1px solid #e2e2e2; }
+.stats td:last-child { text-align: right; font-family: monospace; }
+.unrouted ul { margin: 2px 0; padding-left: 16px; }
+.appbar .tab:disabled { opacity: 0.4; cursor: not-allowed; }
+.seed { display: flex; gap: 4px; }
+.seed input { width: 90px; font: inherit; font-size: 12px; padding: 2px 4px; border: 1px solid var(--border); border-radius: 3px; }
+.cost-chart { width: 100%; height: 70px; background: #fafafa; border: 1px solid #e2e2e2; border-radius: 3px; margin-top: 6px; }

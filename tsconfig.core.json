@@ -1,0 +1,12 @@
+{
+  // Purity guarantee for the algorithms: src/core is compiled WITHOUT the DOM
+  // library and without any @types packages. If core code touches `window`,
+  // `document`, canvas, etc., this check fails. ESLint additionally forbids
+  // any non-relative import inside src/core (no React, no libraries).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/core"]
+}
