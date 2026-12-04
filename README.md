@@ -150,6 +150,6 @@ browser or Inkscape). **PNG**: the board as shown, about 20 pixels per mm.
 
 ## Status
 
-All milestones (M0–M9) are done: 229 automated tests, strict TypeScript,
+All milestones (M0–M9) are done: 247 automated tests, strict TypeScript,
 lint clean, a code review after every milestone. See
 [MILESTONES.md](docs/MILESTONES.md).

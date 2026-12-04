@@ -52,6 +52,16 @@ describe('simulated annealing placement', () => {
     expect(r.stats.history.length).toBeGreaterThan(5);
   });
 
+  // Regression: overlap is a soft penalty, so before legalization a sliver of overlap that saved
+  // wire survived on roomy boards (~1 seed in 3 for this sample, whatever the board size).
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])('roomy board, seed %i: no overlap left (legalization)', (seed) => {
+    const d = syncPlacements({ schematic: SAMPLES.find((s) => s.name === 'Astable LED flasher')!.schematic, pcb: { ...defaultPcb(), board: { width: 50, height: 50 } } });
+    const r = run(anneal(d, buildNetlist(d.schematic), { seed }));
+    expect(r.warning).toBeNull();
+    const rs = rects({ ...d, pcb: { ...d.pcb, placements: r.placements } });
+    for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) expect(overlapArea(rs[i]!, rs[j]!)).toBe(0);
+  });
+
   it('is reproducible: same seed, same placement; another seed may differ', () => {
     const d = sample('Bridge rectifier');
     const n = buildNetlist(d.schematic);

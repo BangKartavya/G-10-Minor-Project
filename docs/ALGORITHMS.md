@@ -186,7 +186,10 @@ L (longer axis first) from the last point to the snapped cursor (0.635 mm,
 half the placement grid: every pad centre is on it); V finishes the current
 run, adds a via, flips the layer. Ending on same-net copper commits the
 draft as one edit. Connectivity (Union-Find in `connectivity.ts`) then
-removes the airwire.
+removes the airwire. Copper counts as joined wherever it touches: a track
+through a pad, two same-layer tracks that touch or cross, a via on a track or
+in a pad. (Only track *ends* used to count, so a router branch off the middle
+of a track was reported as an unrouted connection.)
 
 ## One-click Auto Route — `core/autoRoute.ts`
 
@@ -228,7 +231,16 @@ repeat until cold:
         accept if Δ ≤ 0 or rand < e^(−Δ/T), else undo
         remember the best layout seen
     T ← 0.92 · T
+back to the best layout; if it still overlaps: legalize
 ```
+
+- **Legalization**: λ makes overlap only a *soft* penalty, so the best
+  layout may keep a sliver of overlap whenever that saves more than λ mm of
+  wire per mm² (it did for ~1 seed in 3, on any board size). A final greedy
+  pass with λ = 10⁶ (overlap outweighs any wire length) keeps only moves
+  with Δ ≤ 0, shift range cycling 1.27 → 20 mm to escape wedged parts, until
+  no overlap is left or 400 moves per part are spent (then the board is
+  really too full and the warning stays).
 
 - **Incremental Δ**: only the nets with a pad on the moved part(s) and the
   overlaps of those parts are recomputed: O(pins of those nets + parts).

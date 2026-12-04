@@ -169,7 +169,7 @@ steps). One Auto Route is one undo step.
 **How are projects saved?** Autosave to localStorage (versioned file
 format with migrations), export/import JSON, PNG/SVG export of the board.
 
-**How was quality checked?** 229 automated tests (Vitest), strict
+**How was quality checked?** 247 automated tests (Vitest), strict
 TypeScript, lint, and a code review after every milestone (87 issues found
 and fixed).
 
@@ -179,4 +179,4 @@ and fixed).
   Lee 20,975 nodes / 132 mm / 12 bends.
 - After annealing (seed 1): ~60 mm of track, 0 vias, ~5 bends, everything
   routed on the first attempt.
-- ~3,800 lines of pure algorithm code in `src/core`, 229 tests.
+- ~3,800 lines of pure algorithm code in `src/core`, 247 tests.

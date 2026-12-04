@@ -70,7 +70,10 @@ export interface AnnealResult {
 const STALL = 15;
 const FROZEN_RATE = 0.05;
 const T_END_RATIO = 1e-3;
-const DEFAULTS = { inflate: 0, overlapWeight: 10, alpha: 0.92, movesPerPart: 30 };
+/** Legalization: overlap weight (mm of wire per mm²) and move budget per movable part. */
+const LEGALIZE_WEIGHT = 1e6;
+const LEGALIZE_MOVES_PER_PART = 400;
+const DEFAULTS ={ inflate: 0, overlapWeight: 10, alpha: 0.92, movesPerPart: 30 };
 
 export const emptyAnnealStats = (): AnnealStats => ({ iteration: 0, temperature: 0, cost: 0, bestCost: 0, hpwl: 0, overlap: 0, acceptRate: 0, history: [] });
 
@@ -113,7 +116,8 @@ export class Annealer {
   private readonly W: number;
   private readonly H: number;
   private readonly inflate: number;
-  private readonly lambda: number;
+  /** Overlap weight; legalization raises it so that any overlap outweighs any wire length. */
+  lambda: number;
   hpwl = 0;
   overlap = 0;
 
@@ -410,6 +414,23 @@ export function* anneal(
 
   // Back to the best layout seen.
   best.forEach((b, i) => Object.assign(s.parts[i]!, b));
+  s.fullCost();
+
+  // Legalize. Overlap is only a soft penalty above (λ mm of wire per mm²), so the best layout
+  // can keep a sliver of overlap whenever that saves more wire. Finish with greedy small moves
+  // where overlap outweighs any wire length: each kept move removes overlap (or, at equal
+  // overlap, shortens the wire), until none is left or the budget runs out (board really full).
+  if (s.overlap > 1e-6) {
+    s.lambda = LEGALIZE_WEIGHT;
+    for (let k = 0; k < LEGALIZE_MOVES_PER_PART * s.movableCount && s.overlap > 1e-6; k++) {
+      const mv = s.move(rng, PLACEMENT_GRID * 2 ** (k % 5)); // mostly nudges, some longer hops out of a wedge
+      if (mv.delta > 0) mv.undo();
+      stats.iteration++;
+      stats.overlap = s.overlap;
+      yield;
+    }
+    s.lambda = o.overlapWeight;
+  }
   const final = s.fullCost();
   Object.assign(stats, { cost: s.cost, hpwl: final.hpwl, overlap: final.overlap, bestCost: s.cost });
   const offBoard = s.parts.filter((_, i) => !s.fits(i)).length;

@@ -139,7 +139,7 @@ Each section ≈ one slide; bullets are talking points, not slide text.
 
 ## 8. Quality & testing
 
-- Automated tests: **229** so far (update each milestone). Highlights:
+- Automated tests: **247** so far (update each milestone). Highlights:
   - MST checked against brute force (all spanning trees, n ≤ 6).
   - Heap order checked after every push/pop against a sorted list.
   - Both samples: exact expected nets; every ERC rule triggered on purpose.

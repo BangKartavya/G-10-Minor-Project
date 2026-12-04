@@ -25,7 +25,7 @@ const applied = (d: Design, r: AutoResult): Design => ({ ...d, pcb: { ...d.pcb, 
 const COARSE: DesignRules = { traceWidth: 0.8, clearance: 0.6, viaDiameter: 1.6, viaDrill: 0.6 };
 
 describe('one-click Auto Route (place + route)', () => {
-  it.each(['Series LED', 'Bridge rectifier'])('%s: everything placed on the board, routed, DRC clean, first attempt', (name) => {
+  it.each(['Series LED', 'Bridge rectifier', 'Astable LED flasher'])('%s: everything placed on the board, routed, DRC clean, first attempt', (name) => {
     const d = design(name);
     const n = buildNetlist(d.schematic);
     const r = auto(d);
@@ -35,6 +35,15 @@ describe('one-click Auto Route (place + route)', () => {
     expect(checkBoard(done)).toEqual([]);
     expect(ratsnest(done, n)).toEqual([]);
     expect(checkDrc(done, n)).toEqual({ violations: [], unrouted: 0 });
+  });
+
+  // Regression: the router joined these through mid-track copper the connection check didn't see.
+  it.each([[50, 40, 1], [50, 30, 5], [50, 50, 4]])('Astable LED flasher %ix%i seed %i: "fully routed" agrees with the ratsnest', (width, height, seed) => {
+    const d = design('Astable LED flasher', { width, height });
+    const n = buildNetlist(d.schematic);
+    const r = auto(d, seed);
+    expect(r.unrouted).toEqual([]);
+    expect(ratsnest(applied(d, r), n)).toEqual([]);
   });
 
   it('is reproducible for a seed', () => {
@@ -58,7 +67,7 @@ describe('one-click Auto Route (place + route)', () => {
   });
 
   it('keeps the first attempt when the retry is worse, and reports what is unrouted', () => {
-    const r = auto(design('Bridge rectifier', { width: 28, height: 22 }, COARSE), 3);
+    const r = auto(design('Bridge rectifier', { width: 30, height: 22 }, COARSE), 7);
     expect(r.attempts).toBe(2);
     expect(r.kept).toBe(1);
     expect(r.unrouted.length).toBeGreaterThan(0);

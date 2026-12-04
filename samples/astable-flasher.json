@@ -1,0 +1,56 @@
+{
+  "name": "Astable LED flasher",
+  "description": "9 V battery, power switch and LC supply filter (L1, C3) feeding a two-transistor astable multivibrator. Q1 and Q2 switch on in turn, so D1 and D2 flash alternately at about 1.5 Hz (t ≈ 0.69 × 47k × 10 µF per half-period). D3 is a power-on indicator. 17 parts, 11 nets: the board needs real routing work.",
+  "schematic": {
+    "components": [
+      { "id": "BT1", "kind": "battery", "ref": "BT1", "value": "9V", "x": 60, "y": 200, "rot": 1 },
+      { "id": "SW1", "kind": "switch", "ref": "SW1", "value": "SPST", "x": 120, "y": 120, "rot": 0 },
+      { "id": "L1", "kind": "inductor", "ref": "L1", "value": "10u", "x": 180, "y": 120, "rot": 0 },
+      { "id": "C3", "kind": "capacitor", "ref": "C3", "value": "100u", "x": 260, "y": 140, "rot": 1 },
+      { "id": "R5", "kind": "resistor", "ref": "R5", "value": "1k", "x": 300, "y": 140, "rot": 1 },
+      { "id": "D3", "kind": "led", "ref": "D3", "value": "Green", "x": 300, "y": 220, "rot": 1 },
+      { "id": "R2", "kind": "resistor", "ref": "R2", "value": "47k", "x": 380, "y": 140, "rot": 1 },
+      { "id": "R1", "kind": "resistor", "ref": "R1", "value": "470", "x": 430, "y": 140, "rot": 1 },
+      { "id": "D1", "kind": "led", "ref": "D1", "value": "Red", "x": 430, "y": 220, "rot": 1 },
+      { "id": "Q1", "kind": "bjt", "ref": "Q1", "value": "2N3904", "x": 420, "y": 360, "rot": 0 },
+      { "id": "C1", "kind": "capacitor", "ref": "C1", "value": "10u", "x": 470, "y": 330, "rot": 0 },
+      { "id": "R3", "kind": "resistor", "ref": "R3", "value": "47k", "x": 490, "y": 140, "rot": 1 },
+      { "id": "R4", "kind": "resistor", "ref": "R4", "value": "470", "x": 570, "y": 140, "rot": 1 },
+      { "id": "D2", "kind": "led", "ref": "D2", "value": "Red", "x": 570, "y": 220, "rot": 1 },
+      { "id": "Q2", "kind": "bjt", "ref": "Q2", "value": "2N3904", "x": 560, "y": 360, "rot": 0 },
+      { "id": "C2", "kind": "capacitor", "ref": "C2", "value": "10u", "x": 610, "y": 330, "rot": 0 },
+      { "id": "GND1", "kind": "ground", "ref": "#GND1", "value": "GND", "x": 160, "y": 500, "rot": 0 }
+    ],
+    "wires": [
+      { "id": "pwr1", "a": { "kind": "pin", "compId": "BT1", "pinId": "+" }, "b": { "kind": "pin", "compId": "SW1", "pinId": "1" }, "vertices": [{ "x": 60, "y": 120 }] },
+      { "id": "pwr2", "a": { "kind": "pin", "compId": "SW1", "pinId": "2" }, "b": { "kind": "pin", "compId": "L1", "pinId": "1" }, "vertices": [] },
+
+      { "id": "vcc1", "a": { "kind": "pin", "compId": "L1", "pinId": "2" }, "b": { "kind": "pin", "compId": "C3", "pinId": "1" }, "vertices": [] },
+      { "id": "vcc2", "a": { "kind": "pin", "compId": "C3", "pinId": "1" }, "b": { "kind": "pin", "compId": "R5", "pinId": "1" }, "vertices": [] },
+      { "id": "vcc3", "a": { "kind": "pin", "compId": "R5", "pinId": "1" }, "b": { "kind": "pin", "compId": "R2", "pinId": "1" }, "vertices": [] },
+      { "id": "vcc4", "a": { "kind": "pin", "compId": "R2", "pinId": "1" }, "b": { "kind": "pin", "compId": "R1", "pinId": "1" }, "vertices": [] },
+      { "id": "vcc5", "a": { "kind": "pin", "compId": "R1", "pinId": "1" }, "b": { "kind": "pin", "compId": "R3", "pinId": "1" }, "vertices": [] },
+      { "id": "vcc6", "a": { "kind": "pin", "compId": "R3", "pinId": "1" }, "b": { "kind": "pin", "compId": "R4", "pinId": "1" }, "vertices": [] },
+
+      { "id": "led3", "a": { "kind": "pin", "compId": "R5", "pinId": "2" }, "b": { "kind": "pin", "compId": "D3", "pinId": "A" }, "vertices": [] },
+      { "id": "led1", "a": { "kind": "pin", "compId": "R1", "pinId": "2" }, "b": { "kind": "pin", "compId": "D1", "pinId": "A" }, "vertices": [] },
+      { "id": "led2", "a": { "kind": "pin", "compId": "R4", "pinId": "2" }, "b": { "kind": "pin", "compId": "D2", "pinId": "A" }, "vertices": [] },
+
+      { "id": "q1c1", "a": { "kind": "pin", "compId": "D1", "pinId": "K" }, "b": { "kind": "pin", "compId": "Q1", "pinId": "C" }, "vertices": [] },
+      { "id": "q1c2", "a": { "kind": "pin", "compId": "Q1", "pinId": "C" }, "b": { "kind": "pin", "compId": "C1", "pinId": "1" }, "vertices": [] },
+      { "id": "q2c1", "a": { "kind": "pin", "compId": "D2", "pinId": "K" }, "b": { "kind": "pin", "compId": "Q2", "pinId": "C" }, "vertices": [] },
+      { "id": "q2c2", "a": { "kind": "pin", "compId": "Q2", "pinId": "C" }, "b": { "kind": "pin", "compId": "C2", "pinId": "1" }, "vertices": [] },
+
+      { "id": "q1b1", "a": { "kind": "pin", "compId": "R2", "pinId": "2" }, "b": { "kind": "pin", "compId": "Q1", "pinId": "B" }, "vertices": [{ "x": 380, "y": 360 }] },
+      { "id": "q1b2", "a": { "kind": "pin", "compId": "C2", "pinId": "2" }, "b": { "kind": "pin", "compId": "Q1", "pinId": "B" }, "vertices": [{ "x": 630, "y": 420 }, { "x": 400, "y": 420 }] },
+      { "id": "q2b1", "a": { "kind": "pin", "compId": "R3", "pinId": "2" }, "b": { "kind": "pin", "compId": "C1", "pinId": "2" }, "vertices": [] },
+      { "id": "q2b2", "a": { "kind": "pin", "compId": "C1", "pinId": "2" }, "b": { "kind": "pin", "compId": "Q2", "pinId": "B" }, "vertices": [{ "x": 490, "y": 360 }] },
+
+      { "id": "gnd1", "a": { "kind": "pin", "compId": "BT1", "pinId": "-" }, "b": { "kind": "pin", "compId": "Q2", "pinId": "E" }, "vertices": [{ "x": 60, "y": 470 }, { "x": 570, "y": 470 }] },
+      { "id": "gnd2", "a": { "kind": "pin", "compId": "GND1", "pinId": "GND" }, "b": { "kind": "wire", "wireId": "gnd1", "ratio": 0.416667 }, "vertices": [] },
+      { "id": "gnd3", "a": { "kind": "pin", "compId": "C3", "pinId": "2" }, "b": { "kind": "wire", "wireId": "gnd1", "ratio": 0.535714 }, "vertices": [] },
+      { "id": "gnd4", "a": { "kind": "pin", "compId": "D3", "pinId": "K" }, "b": { "kind": "wire", "wireId": "gnd1", "ratio": 0.583333 }, "vertices": [] },
+      { "id": "gnd5", "a": { "kind": "pin", "compId": "Q1", "pinId": "E" }, "b": { "kind": "wire", "wireId": "gnd1", "ratio": 0.738095 }, "vertices": [] }
+    ]
+  }
+}
