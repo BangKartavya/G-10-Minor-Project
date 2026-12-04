@@ -83,7 +83,7 @@ function parseRouter(v: unknown): RouterSettings {
   const pick = <T extends string>(val: unknown, allowed: readonly T[], dflt: T): T => (allowed.includes(val as T) ? (val as T) : dflt);
   const pen = (val: unknown, dflt: number) => (typeof val === 'number' && Number.isFinite(val) && val >= 0 ? val : dflt);
   return {
-    algorithm: pick(o.algorithm, ['astar', 'lee'] as const, DEFAULT_ROUTER.algorithm),
+    algorithm: pick(o.algorithm, ['astar', 'lee', 'pathfinder'] as const, DEFAULT_ROUTER.algorithm),
     order: pick(o.order, ['hpwl-asc', 'hpwl-desc', 'pins-asc'] as const, DEFAULT_ROUTER.order),
     bendPenalty: pen(o.bendPenalty, DEFAULT_ROUTER.bendPenalty),
     viaPenalty: pen(o.viaPenalty, DEFAULT_ROUTER.viaPenalty),

@@ -15,6 +15,12 @@
  *     Existing tracks and vias (Route only) are kept: they are stamped as
  *     obstacles for other nets, and pads they already join count as one
  *     "island", so only the missing connections are routed.
+ *  PathFinder (algorithm 'pathfinder') replaces steps 3-4 with negotiation:
+ *     every net is routed with A* on a grid holding only the pads, and nets
+ *     may SHARE cells; shared cells get dearer every iteration (congestion.ts)
+ *     until no cell is used twice. Then each net's paths are committed to
+ *     the real grid as in step 4, checked cell by cell; a net that doesn't
+ *     fit there is routed again normally, and step 5 still follows.
  *  5. Rip-up and reroute: for a net that failed, the nets whose copper runs
  *     through its area (box around its pads + a margin) are removed, the
  *     failed net is routed FIRST, then the removed ones again. The attempt
@@ -31,6 +37,7 @@ import { netPads } from '../pcb/ratsnest';
 import type { Design, RouterSettings, Trace, Via } from '../pcb/types';
 import type { Netlist } from '../schematic/netlist';
 import { astar, type Penalties } from './astar';
+import { Congestion } from './congestion';
 import { RoutingGrid } from './grid';
 import { lee } from './lee';
 import { Workspace, type SearchSink } from './search';
@@ -38,6 +45,13 @@ import { Workspace, type SearchSink } from './search';
 export const RIPUP_PASSES = 3;
 /** mm around a failed net's pads in which other nets' copper is ripped up. */
 export const RIPUP_MARGIN = 3;
+/** PathFinder: at most this many negotiation iterations. */
+export const PF_MAX_ITERS = 40;
+/** PathFinder: present-congestion factor of iteration 2, ×PF_PRES_GROWTH after each (iteration 1: 0). */
+export const PF_PRES_START = 0.5;
+export const PF_PRES_GROWTH = 1.5;
+/** PathFinder: history cost added to a cell per extra net, each iteration it is overused. */
+export const PF_HIST_INC = 1;
 
 export interface RouteStats {
   netsTotal: number;
@@ -50,6 +64,9 @@ export interface RouteStats {
   /** Rip-up attempts, and how many of them were kept. */
   ripups: number;
   ripupsKept: number;
+  /** PathFinder: negotiation iterations so far, and cells still used by more than one net. */
+  iterations: number;
+  overused: number;
 }
 
 export interface RouteResult {
@@ -61,7 +78,7 @@ export interface RouteResult {
   stats: RouteStats;
 }
 
-export const emptyStats = (): RouteStats => ({ netsTotal: 0, netsRouted: 0, currentNet: '', expanded: 0, lengthMm: 0, vias: 0, bends: 0, ripups: 0, ripupsKept: 0 });
+export const emptyStats = (): RouteStats => ({ netsTotal: 0, netsRouted: 0, currentNet: '', expanded: 0, lengthMm: 0, vias: 0, bends: 0, ripups: 0, ripupsKept: 0, iterations: 0, overused: 0 });
 
 /** Half-perimeter wire length of a net's pads: the classic quick estimate of its length. */
 export function hpwl(pads: readonly NetPad[]): number {
@@ -195,7 +212,8 @@ export function* routeBoard(
   const islandCells = (job: Job, island: number[]) => island.flatMap((k) => cellsOf(job.id, k));
 
   // 3-4. One net: its islands in MST order, each connection a multi-source search from the tree so far.
-  function* routeNet(g: RoutingGrid, job: Job, routes: Routes): Generator<void, void> {
+  // With `cg` (PathFinder negotiation): A* priced by congestion, nothing committed to `g`.
+  function* routeNet(g: RoutingGrid, job: Job, routes: Routes, cg?: Congestion): Generator<void, void> {
     stats.currentNet = job.net;
     const r: NetRoute = { paths: [], complete: false };
     routes.set(job.id, r);
@@ -206,11 +224,15 @@ export function* routeBoard(
     for (const k of order.slice(1)) {
       const targets = islandCells(job, islands[k]!);
       if (targets.some((c) => tree.has(c))) continue; // already touching the tree
-      const search = settings.algorithm === 'lee' ? lee(g, job.id, [...tree], targets, sink, ws) : astar(g, job.id, [...tree], targets, pen, sink, ws);
+      const search = cg
+        ? astar(g, job.id, [...tree], targets, pen, sink, ws, cg.cost)
+        : settings.algorithm === 'lee'
+          ? lee(g, job.id, [...tree], targets, sink, ws)
+          : astar(g, job.id, [...tree], targets, pen, sink, ws);
       const found = yield* search;
       stats.expanded += found.expanded;
       if (!found.path) return;
-      g.commitPath(job.id, found.path);
+      if (!cg) g.commitPath(job.id, found.path);
       r.paths.push(found.path);
       for (const c of found.path) tree.add(c);
       for (const c of targets) tree.add(c);
@@ -220,8 +242,41 @@ export function* routeBoard(
     stats.netsRouted = completeCount(routes);
   }
 
+  // PathFinder: negotiate on the pads-only grid, then commit what fits.
+  function* negotiate(routes: Routes): Generator<void, void> {
+    const cg = new Congestion(grid);
+    const used = new Map<number, number[]>();
+    for (let it = 1; it <= PF_MAX_ITERS; it++) {
+      stats.iterations = it;
+      cg.pres = it === 1 ? 0 : PF_PRES_START * PF_PRES_GROWTH ** (it - 2);
+      for (const job of routable) {
+        const mine = used.get(job.id);
+        if (mine && !mine.some((c) => cg.occ[c]! > 1)) continue; // shares nothing: keep its route
+        if (mine) cg.add(mine, -1);
+        yield* routeNet(grid, job, routes, cg);
+        const cells = cg.footprint(routes.get(job.id)!.paths);
+        used.set(job.id, cells);
+        cg.add(cells, 1);
+        stats.overused = cg.overused();
+      }
+      stats.overused = cg.overused();
+      if (stats.overused === 0) break;
+      cg.addHistory(PF_HIST_INC);
+    }
+    // Commit to the real grid: what fits as negotiated, then the rest routed normally.
+    const misfits: Job[] = [];
+    for (const job of routable) {
+      const r = routes.get(job.id)!;
+      if (r.complete && r.paths.every((p) => fits(grid, job.id, p))) for (const p of r.paths) grid.commitPath(job.id, p);
+      else misfits.push(job);
+    }
+    for (const job of misfits) yield* routeNet(grid, job, routes);
+    show(routes);
+  }
+
   let routes: Routes = new Map();
-  for (const job of routable) yield* routeNet(grid, job, routes);
+  if (settings.algorithm === 'pathfinder') yield* negotiate(routes);
+  else for (const job of routable) yield* routeNet(grid, job, routes);
 
   // 5. Rip-up and reroute.
   for (let pass = 0; pass < RIPUP_PASSES; pass++) {
@@ -263,6 +318,22 @@ const bbox = (pads: readonly NetPad[], m: number) => ({
   y1: Math.max(...pads.map((p) => p.at.y)) + m,
 });
 const within = (p: Point, b: ReturnType<typeof bbox>) => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
+
+/** Can `net` take this path on grid `g` as it is now (every cell, edge and via legal)? */
+function fits(g: RoutingGrid, net: number, path: readonly number[]): boolean {
+  if (!RoutingGrid.passable(g.owner[path[0]!]!, net)) return false;
+  for (let s = 1; s < path.length; s++) {
+    const a = path[s - 1]!;
+    const b = path[s]!;
+    if (g.layerOf(a) !== g.layerOf(b)) {
+      if (!g.viaAllowed(a % g.N, net)) return false;
+      continue;
+    }
+    const edge = g.edgeBetween(a, b);
+    if (!RoutingGrid.passable(g.owner[b]!, net) || (edge && !RoutingGrid.passable(edge.arr[edge.idx]!, net))) return false;
+  }
+  return true;
+}
 
 const manhattan = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 

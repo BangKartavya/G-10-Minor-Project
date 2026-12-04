@@ -40,7 +40,7 @@ export interface Via {
   y: number;
 }
 
-export type RouteAlgorithm = 'astar' | 'lee';
+export type RouteAlgorithm = 'astar' | 'lee' | 'pathfinder';
 export type NetOrder = 'hpwl-asc' | 'hpwl-desc' | 'pins-asc';
 
 /** Router choices, saved with the project. Penalties are extra cost in "cells" (one step = 1). */

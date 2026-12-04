@@ -162,6 +162,45 @@ At most 3 passes, stopping early when a pass improves nothing. The board
 can never get worse, and the run always ends. Each committed path's
 geometry is cached, so redrawing all copper after a commit is cheap.
 
+## PathFinder: negotiated congestion — `core/routing/congestion.ts`, `router.ts`
+
+The FPGA routing algorithm (McMurchie & Ebeling, 1995; used by VPR). Rip-up
+and reroute fixes conflicts after the fact, one net at a time; PathFinder lets
+the nets **negotiate** who gets a contested cell.
+
+```
+grid = pads only (pads are hard obstacles; other nets' tracks are NOT)
+occ[c] = nets using cell c,  hist[c] = 0,  pres = 0
+repeat (at most 40 iterations):
+    for each net (HPWL order):
+        if it shares no cell with another net (and was routed before): keep it
+        remove its cells from occ; route it with A* where entering c costs
+            (base + hist[c]) · (1 + pres · occ[c])          base = 1 + penalties
+        add its cells (path + via footprints) to occ
+    if no cell has occ > 1: stop
+    hist[c] += occ[c] − 1 for every overused cell;  pres = 0.5 · 1.5^(iteration−1)
+commit each net's paths to the real grid, checking every cell, edge and via;
+a net that doesn't fit is routed again normally; rip-up and reroute still follow
+```
+
+- **Iteration 1** (pres = 0): every net takes its best path as if alone, so
+  nets overlap: this shows where the board is crowded.
+- **Present cost** (pres · occ) rises each iteration: sharing gets dearer, and
+  the net with the cheapest detour moves away first.
+- **History cost** (hist) remembers cells that stay contested, so two nets
+  can't keep swapping the same cell back and forth.
+- Every cost is ≥ base ≥ 1, so the Manhattan heuristic stays admissible.
+- A via takes more room than a cell: its footprint (cells within via radius
+  + clearance + w/2, both layers) counts as used, and it is priced by the
+  most congested cell within the distance the via rule checks.
+- **The final commit** uses the same grid and checks as the other routers, so
+  the copper is exactly as legal as A*'s (DRC clean on all samples).
+- Cost: each iteration reroutes only the nets still sharing cells; on the
+  samples 1–11 iterations, about 2–5× A*'s expansions. On these hand-sized
+  boards it completes the same nets as A* + rip-up (128 tight-rule board/seed/order
+  cases: 408 vs 411 unrouted nets in total, same wire length within 1 %);
+  its strength is dense boards with many nets fighting for the same channels.
+
 ## DRC — `core/pcb/drc.ts`
 
 Copper items: track segments (half-width w/2), vias and round pads (radius),

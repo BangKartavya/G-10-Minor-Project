@@ -1,7 +1,8 @@
 # RouteViz
 
 KiCad-style schematic editor + PCB editor with a from-scratch auto-router
-(simulated-annealing placement, A* / Lee maze routing). CSE minor project.
+(simulated-annealing placement, A* / Lee maze routing, PathFinder negotiated-congestion
+routing). CSE minor project.
 
 **Try it in a minute:** `npm install && npm run dev`, open the app, load
 **Samples → Bridge rectifier**, switch to **PCB Editor**, press
@@ -101,7 +102,9 @@ refuse to start with those).
 
 The **Router** panel (PCB editor) routes every net:
 
-- **Algorithm**: A* (with bend / via / wrong-direction penalties) or Lee (BFS).
+- **Algorithm**: A* (with bend / via / wrong-direction penalties), Lee (BFS), or
+  PathFinder (negotiated congestion, the FPGA routing algorithm: nets may share
+  cells at first, shared cells get dearer each iteration until none are left).
 - **Net order**: shortest first, longest first, or fewest pins first.
 - **Route** starts an animated run: the heatmap shows cells explored, and
   copper appears as each connection is found. Pause, Step, Skip, Cancel, and
@@ -150,6 +153,6 @@ browser or Inkscape). **PNG**: the board as shown, about 20 pixels per mm.
 
 ## Status
 
-All milestones (M0–M9) are done: 247 automated tests, strict TypeScript,
+All milestones (M0–M9) are done: 257 automated tests, strict TypeScript,
 lint clean, a code review after every milestone. See
 [MILESTONES.md](docs/MILESTONES.md).

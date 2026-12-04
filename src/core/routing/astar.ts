@@ -43,8 +43,10 @@ export interface SearchResult {
 }
 
 /**
- * @param ws reusable working memory (one per routing run); a fresh one is
- *           made if omitted (tests, one-off searches)
+ * @param ws   reusable working memory (one per routing run); a fresh one is
+ *             made if omitted (tests, one-off searches)
+ * @param cost optional move-cost hook (PathFinder's congestion, see
+ *             congestion.ts); must return ≥ base so h stays admissible
  */
 export function* astar(
   g: RoutingGrid,
@@ -54,6 +56,7 @@ export function* astar(
   pen: Penalties,
   sink: SearchSink,
   ws: Workspace = new Workspace(g),
+  cost?: (from: number, dest: number, base: number) => number,
 ): Generator<void, SearchResult> {
   sink.reset();
   ws.reset();
@@ -102,17 +105,18 @@ export function* astar(
     for (let m = 0; m < count; m++) {
       const dest = buf[2 * m]!;
       const mdir = buf[2 * m + 1]!;
-      let cost = 1;
-      if (mdir === VIA) cost += pen.via;
+      let step = 1;
+      if (mdir === VIA) step += pen.via;
       else {
-        if (dir !== DIR_NONE && mdir !== dir) cost += pen.bend;
+        if (dir !== DIR_NONE && mdir !== dir) step += pen.bend;
         const horizontal = mdir <= 1;
-        if (horizontal !== (layer === 0)) cost += pen.wrongDir;
+        if (horizontal !== (layer === 0)) step += pen.wrongDir;
       }
+      if (cost) step = cost(cell, dest, step);
       // A via keeps the incoming direction, so a bend right after it still counts.
       const ndir = mdir === VIA ? dir : mdir;
       const ns = dest * DIRS + ndir;
-      const ng = gCost[st]! + cost;
+      const ng = gCost[st]! + step;
       if (ng < gCost[ns]!) {
         gCost[ns] = ng;
         parent[ns] = st;

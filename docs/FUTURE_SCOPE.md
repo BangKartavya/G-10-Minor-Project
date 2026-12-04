@@ -12,9 +12,8 @@ left out and where it would plug in.
 - **Benchmark mode: Lee vs Dijkstra vs A*.** Same nets, same grid, a table
   of expanded nodes / time / length. The sink interface already counts
   expansions; Dijkstra is A* with h = 0.
-- **Negotiated congestion (PathFinder).** Let nets share cells at first,
-  then raise the cost of crowded cells until they separate. Usually beats
-  rip-up and reroute on dense boards.
+- **PathFinder tuning** (done: `algorithm: 'pathfinder'`). Next: expose the
+  present/history factors in the UI, and a congestion heatmap per iteration.
 - **Per-net widths and clearances** (power nets wider). The grid pitch is
   per board today; it would become per net class.
 - **Copper pour / ground plane** on one layer, with thermal reliefs.

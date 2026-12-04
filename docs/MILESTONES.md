@@ -16,6 +16,7 @@ milestone. Newest status first in the table.
 | M7 | Simulated-annealing placement + frozen parts | ✅ done (review: 9 fixed) | `m7/annealing` | 214 |
 | M8 | One-click Auto Route with retry, PNG/SVG export | ✅ done (review: 10 fixed) | `m8/auto-route` | 229 |
 | M9 | Final docs (viva notes, future scope) | ✅ done | `m9/final-docs` | 229 |
+| M10 | PathFinder negotiated-congestion router | ✅ done | `main` | 257 |
 
 Branches are stacked: each milestone branch starts from the previous one.
 Nothing has been pushed or merged into `master` yet.
@@ -155,6 +156,24 @@ were not clicked in the test browser: try them yourself.
 
 **Check it:** edit → reload the page → still there. Projects → Duplicate,
 Rename, Delete. Export, then Import that file → a second copy opens.
+
+---
+
+## M10 — PathFinder negotiated-congestion router
+
+- New router option **PathFinder** (FPGA routing, McMurchie & Ebeling 1995):
+  nets route on a pads-only grid and may share cells; each iteration
+  reroutes the nets that share cells with A* priced by
+  `(base + hist) · (1 + pres · occ)`, `pres` growing ×1.5 per iteration and
+  `hist` growing on cells that stay overused, until none are shared (≤ 40
+  iterations). Then a strict commit pass on the real grid (same legality as
+  A*), normal reroute for any misfit, and rip-up as before.
+- `core/routing/congestion.ts` (occupancy, history, via footprints), an
+  optional cost hook in `astar.ts`, and `iterations` / `overused` stats shown
+  in the Router panel. Works in one-click Auto Route too.
+- Tests: `tests/pathfinder.test.ts` (cost formula, via pricing, footprints,
+  history; all samples routed DRC-clean; overlaps after iteration 1 resolved;
+  deterministic; Auto Route).
 
 ---
 

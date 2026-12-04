@@ -54,6 +54,7 @@ export function RoutePanel({ design, netlist, canvas }: { design: Design; netlis
           <select value={settings.algorithm} disabled={running} onChange={(e) => set({ algorithm: e.target.value as RouteAlgorithm })}>
             <option value="astar">A* (penalties)</option>
             <option value="lee">Lee (BFS wavefront)</option>
+            <option value="pathfinder">PathFinder (negotiated congestion)</option>
           </select>
         </label>
         <label>
@@ -64,7 +65,7 @@ export function RoutePanel({ design, netlist, canvas }: { design: Design; netlis
             <option value="pins-asc">Fewest pins first</option>
           </select>
         </label>
-        {settings.algorithm === 'astar' && (
+        {settings.algorithm !== 'lee' && (
           <div className="penalties" title="Extra cost in grid steps. Admissible for any value ≥ 0.">
             <Penalty label="Bend" value={settings.bendPenalty} disabled={running} onChange={(v) => set({ bendPenalty: v })} />
             <Penalty label="Via" value={settings.viaPenalty} disabled={running} onChange={(v) => set({ viaPenalty: v })} />
@@ -97,6 +98,11 @@ export function RoutePanel({ design, netlist, canvas }: { design: Design; netlis
             <tr title="New tracks from this run (kept tracks not counted)"><td>Track added</td><td>{s.lengthMm.toFixed(1)} mm</td></tr>
             <tr><td>Vias added</td><td>{s.vias}</td></tr>
             <tr><td>Bends</td><td>{s.bends}</td></tr>
+            {s.iterations > 0 && (
+              <tr title="PathFinder: nets may share cells while negotiating; shared cells cost more each iteration until none are left">
+                <td>Iterations (shared cells)</td><td>{s.iterations} ({s.overused})</td>
+              </tr>
+            )}
             <tr title="Attempts to free space for a failed net by removing and rerouting nets in its way"><td>Rip-ups (kept)</td><td>{s.ripups} ({s.ripupsKept})</td></tr>
             <tr><td>Time</td><td>{(ctl.elapsed / 1000).toFixed(2)} s</td></tr>
           </tbody>

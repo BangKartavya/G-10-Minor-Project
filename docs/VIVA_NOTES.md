@@ -27,6 +27,7 @@ board, React for the panels). All data structures and algorithms are ours.
 | A* on (cell, direction) states | `core/routing/astar.ts` | Routing one connection | O(E log V) |
 | Lee (BFS wavefront) | `core/routing/lee.ts` | Alternative router, for comparison | O(V + E) |
 | Rip-up and reroute | `core/routing/router.ts` | Nets the first pass can't route | ≤ 3 passes |
+| PathFinder (negotiated congestion) | `core/routing/congestion.ts`, `router.ts` | Router option: nets share cells, then negotiate them apart | ≤ 40 iterations × A* per congested net |
 | Simulated annealing | `core/placement/anneal.ts` | Component placement | O(moves × local cost) |
 | Geometric DRC | `core/pcb/drc.ts` | Shorts, clearance, board edge | O(n²) pairs (O(k·n) live) |
 | mulberry32 PRNG | `core/util/prng.ts` | Reproducible annealing (seed) | O(1) |
@@ -90,6 +91,21 @@ target. On the bridge rectifier: A* 11,352 expanded cells vs Lee 20,975,
 with fewer bends (9 vs 12) at about the same length (130 vs 132 mm). Both find
 shortest paths; A* also respects
 bend/via preferences.
+
+**What is PathFinder?** The negotiated-congestion router from FPGA tools
+(McMurchie & Ebeling 1995, used in VPR). First every net routes as if it
+were alone, so nets overlap. Then each iteration reroutes the nets that
+share cells with A*, where a cell costs (base + history) × (1 + pres × nets
+using it): sharing gets dearer every iteration (pres grows) and cells that
+stay contested get a permanent history cost, until no cell is shared. The
+result is then committed with the same legality checks as A*. On the
+Astable sample (50 × 30, seed 1): 8 iterations, all 11 nets, DRC clean.
+
+**PathFinder vs rip-up?** Rip-up fixes a failure after the fact by removing
+neighbours; PathFinder never lets an early net "own" a cell: everyone
+competes and the one with the cheapest detour gives way. On our small
+boards both complete the same nets (PathFinder costs 2–5× the expansions);
+it shines on dense boards with many nets in the same channels.
 
 **Why lazy deletion in the heap?** A* finds better costs for queued states.
 Instead of decrease-key (needs a position index), we push again and skip
@@ -169,7 +185,7 @@ steps). One Auto Route is one undo step.
 **How are projects saved?** Autosave to localStorage (versioned file
 format with migrations), export/import JSON, PNG/SVG export of the board.
 
-**How was quality checked?** 247 automated tests (Vitest), strict
+**How was quality checked?** 257 automated tests (Vitest), strict
 TypeScript, lint, and a code review after every milestone (87 issues found
 and fixed).
 
@@ -179,4 +195,4 @@ and fixed).
   Lee 20,975 nodes / 132 mm / 12 bends.
 - After annealing (seed 1): ~60 mm of track, 0 vias, ~5 bends, everything
   routed on the first attempt.
-- ~3,800 lines of pure algorithm code in `src/core`, 247 tests.
+- ~4,000 lines of pure algorithm code in `src/core`, 257 tests.

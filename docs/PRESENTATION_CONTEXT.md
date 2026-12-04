@@ -55,7 +55,7 @@ Each section ≈ one slide; bullets are talking points, not slide text.
    (M7) Placement: simulated annealing
         │
         ▼
-   (M5–6) Routing: A* / Lee on a 2-layer grid, rip-up & reroute ─► DRC
+   (M5–6) Routing: A* / Lee / PathFinder on a 2-layer grid, rip-up & reroute ─► DRC
 ```
 
 - `src/core/` = all algorithms, pure TypeScript, **zero libraries, no
@@ -84,6 +84,7 @@ Each section ≈ one slide; bullets are talking points, not slide text.
 | **Seeded PRNG** (mulberry32) | Simulated annealing moves | Same seed → same placement → reproducible demo | O(1) |
 | **A\*** over (cell, direction) states | Routing one connection | Manhattan-to-box heuristic is admissible → optimal for the penalties; about half Lee's expansions on the bridge sample | O(E log V) |
 | **Lee (BFS wavefront)**, ring-buffer queue | Alternative router | Classic maze router, guaranteed shortest in steps | O(V + E) |
+| **PathFinder** (negotiated congestion, FPGA routing) | Router option | Nets share cells at first; shared cells cost (base + history)·(1 + pres·occ), rising each iteration until none are shared | ≤ 40 iterations × A* per congested net |
 | **Rip-up and reroute** | Nets the first pass can't route | Removes the nets in the failed net's area, routes it first, keeps the result only if more nets complete | ≤ 3 passes × reroutes |
 | **Geometric DRC** (segment distances) | Shorts / clearance / board edge | Exact for H/V tracks, round and square pads; independent check of the router | O(n²) pairs |
 | **Simulated annealing** | Component placement | Accepts some worse moves (e^(−Δ/T)) to escape local minima; incremental HPWL keeps each move cheap | O(moves × pins of moved parts' nets + parts) |
@@ -139,7 +140,7 @@ Each section ≈ one slide; bullets are talking points, not slide text.
 
 ## 8. Quality & testing
 
-- Automated tests: **247** so far (update each milestone). Highlights:
+- Automated tests: **257** so far (update each milestone). Highlights:
   - MST checked against brute force (all spanning trees, n ≤ 6).
   - Heap order checked after every push/pop against a sorted list.
   - Both samples: exact expected nets; every ERC rule triggered on purpose.
@@ -206,7 +207,7 @@ Each section ≈ one slide; bullets are talking points, not slide text.
 ## 12. Future scope
 
 See `docs/FUTURE_SCOPE.md`. For one slide: 45° routing; benchmark mode
-(Lee vs Dijkstra vs A*); negotiated-congestion routing; SMD footprints and
+(Lee vs Dijkstra vs A*); PathFinder tuning and congestion heatmap; SMD footprints and
 more parts; Gerber/drill export for manufacturing; routing in a Web Worker.
 
 ## 13. Viva preparation
